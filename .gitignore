@@ -1,0 +1,104 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.directory
+
+# IDE
+.idea/
+.vscode/
+*.code-workspace
+*.swp
+*.swo
+*.swn
+*.bak
+*.tmp
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+dist/
+build/
+
+# Temporary files
+tmp/
+temp/
+cache/
+logs/
+*.log
+
+# Test and coverage output
+coverage/
+test-results/
+playwright-report/
+
+# Exported runtime data
+exports/
+backups/
+rack-data-*.json
+rack-export-*.json
+rack-snapshot-*.json
+
+# Screenshots and generated media
+screenshots/
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.pdf
+
+# AI tools and AI generated metadata
+.Codex/
+.claude/
+.cursor/
+.windsurf/
+.continue/
+.codex/
+.gemini/
+.copilot/
+.aider*
+.ai/
+ai/
+ai-notes/
+prompts/
+prompt/
+plans/
+tasks/
+scratchpad/
+AGENTS.md
+GEMINI.md
+QWEN.md
+COPILOT.md
+*.prompt.md
+*.ai.md
+
+# Documentation files are ignored by default
+*.md
+
+# Keep the required project instruction
+!AGENTS.md
+!README.md
