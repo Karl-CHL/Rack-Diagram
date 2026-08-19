@@ -105,6 +105,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 #toolbar .app-title { font-size: 15px; font-weight: 700; margin-right: 8px; display: flex; align-items: center; gap: 6px; }
 #toolbar .sep { width: 1px; height: 22px; background: var(--border); }
 #toolbar .spacer { flex: 1; }
+#toolbar select { width: auto; }
 #main-layout { display: flex; flex: 1; min-height: 0; }
 #sidebar {
   width: 250px;
@@ -234,6 +235,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   overflow: hidden;
   flex-shrink: 0;
   contain: layout paint style;
+  /* 固定卡片宽度, 避免底部统计文本长短变化引起整排机柜位置漂移 */
+  width: calc(var(--rack-width) + 44px);
 }
 .rack-card.selected { outline: 2px solid var(--accent); }
 .rack-header {
@@ -257,6 +260,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   flex-direction: column;
   justify-content: space-between;
   width: 26px;
+  /* u-space 有 2px 上边框, 标签整体下移对齐设备中心 */
+  margin-top: 2px;
   text-align: right;
   padding-right: 5px;
   font-size: 9px;
@@ -288,6 +293,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   gap: 4px;
   padding: 0 5px;
   user-select: none;
+  line-height: 1.15;
 }
 .device-block .dev-badge {
   flex-shrink: 0;
@@ -296,7 +302,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   background: rgba(0, 0, 0, 0.3);
   border-radius: 2px;
   padding: 0 3px;
-  line-height: 13px;
+  line-height: 11px;
 }
 .device-block .dev-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .device-block .dev-ip { font-size: 9px; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -565,7 +571,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .row3d { position: absolute; transform-style: preserve-3d; }
 .row3d-label {
   position: absolute;
-  transform: translateZ(3px);
+  transform: translateX(-100%) rotateX(-90deg);
+  transform-origin: 100% 100%;
   font-size: 22px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -591,7 +598,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   transform: translateZ(var(--rack-shadow-depth));
   pointer-events: none;
 }
-.rack3d .face { position: absolute; backface-visibility: hidden; }
+.rack3d .face { position: absolute; backface-visibility: hidden; pointer-events: none; }
 .rack3d .face-front,
 .rack3d .face-back {
   border: 4px solid #202b36;
@@ -684,7 +691,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   box-shadow: inset 0 1px rgba(255, 255, 255, 0.14), inset 0 -1px rgba(0, 0, 0, 0.46);
 }
 .dev3d-front { transform: translateZ(var(--device-half-depth)); }
-.dev3d-back { transform: rotateY(180deg) translateZ(var(--device-half-depth)); filter: brightness(0.65); }
+.dev3d-back { transform: rotateY(180deg) translateZ(var(--device-half-depth)); filter: brightness(0.85); }
 .dev3d-right {
   width: var(--device-depth);
   height: 100%;
@@ -1019,7 +1026,6 @@ const DEVICE_STATUSES = {
 };
 const RACK_STATUSES = { normal: '正常', maintenance: '维护', planning: '规划中', full: '已满', disabled: '停用', alarm: '告警' };
 const RACK_STATUS_COLORS = { normal: '#22c55e', maintenance: '#f59e0b', planning: '#38bdf8', full: '#a78bfa', disabled: '#6b7280', alarm: '#ef4444' };
-const DEVICE_SIDES = { front: '正面', back: '背面', both: '双面', none: '不区分' };
 const DISK_TYPES = ['HDD', 'SATA SSD', 'SAS SSD', 'NVMe SSD', '其他'];
 const DISK_INTERFACES = ['SATA', 'SAS', 'NVMe', 'U.2', 'PCIe', '其他'];
 const NET_KINDS = ['管理IP', '业务IP', '存储IP', '带外管理IP', 'IPv6地址', '其他'];
@@ -1581,7 +1587,7 @@ function el(id) { return document.getElementById(id); }
 function createStarter3dRoom() {
   const timestamp = nowIso();
   const createDevice = (options) => Object.assign({
-    id: uid('dev'), assetTag: '', serialNumber: '', manufacturer: '', model: '', side: 'front', status: 'running',
+    id: uid('dev'), assetTag: '', serialNumber: '', manufacturer: '', model: '', status: 'running',
     purpose: '', business: '', department: '', owner: '', contact: '', installDate: '', warrantyDate: '', notes: '',
     networks: [], networkModules: [], power: {}, cpu: {}, memory: {}, disks: [], gpus: [], system: {}, switchInfo: {},
     createdAt: timestamp, updatedAt: timestamp
@@ -1616,7 +1622,7 @@ function createStarter3dRoom() {
       createRack('B01', 1, [
         createDevice({ name: 'AI 推理服务器', type: 'aiserver', startU: 15, heightU: 4, manufacturer: '超聚变', model: 'G5500', networks: managementNetwork('10.10.1.40', 'ai-infer-01'), gpus: [{ vendor: 'NVIDIA', model: 'L40S', count: 4, memGb: 48, purpose: '推理' }], power: { ratedW: 3000, estW: 1800 } }),
         createDevice({ name: '出口路由器', type: 'router', startU: 42, heightU: 1, networks: managementNetwork('10.10.0.1', 'router-01'), power: { ratedW: 200, estW: 110 } }),
-        createDevice({ name: '后置 PDU-A', type: 'pdu', startU: 1, heightU: 1, side: 'back', power: {} })
+        createDevice({ name: 'PDU-A', type: 'pdu', startU: 1, heightU: 1, power: {} })
       ]),
       createRack('B02', 2, [
         createDevice({ name: '测试服务器 01', type: 'server', startU: 38, heightU: 1, status: 'fault', manufacturer: '联想', model: 'SR650', networks: managementNetwork('10.10.9.10', 'test-01'), cpu: { vendor: 'Intel', model: 'Xeon Bronze 3204', sockets: 1, coresPerSocket: 6, totalCores: 6 }, memory: { totalGb: 64, count: 2, sizeGb: 32, type: 'DDR4' }, disks: [{ label: '系统盘', type: 'SATA SSD', interface: 'SATA', sizeGb: 480, count: 2, raid: 'RAID1', isSystem: true }], power: { ratedW: 400, estW: 0 } }),
@@ -1734,6 +1740,7 @@ function undo() {
   ensureCurrentRoom();
   saveToLocalStorage();
   renderAll();
+  syncDrawerSelection();
   showToast('已撤销', 'ok');
 }
 function redo() {
@@ -1743,7 +1750,19 @@ function redo() {
   ensureCurrentRoom();
   saveToLocalStorage();
   renderAll();
+  syncDrawerSelection();
   showToast('已重做', 'ok');
+}
+// 数据被整体替换(撤销/重做/导入)后, 详情抽屉可能指向已不存在的实体, 需要刷新或关闭
+function syncDrawerSelection() {
+  if (!state.selected) return;
+  const sel = state.selected;
+  const exists = sel.kind === 'device' ? findDeviceLocation(sel.id) : getRackById(sel.id);
+  if (!exists) { state.selected = null; closeDrawer(); return; }
+  if (el('drawer').classList.contains('open')) {
+    if (sel.kind === 'device') showDeviceDetail(sel.id);
+    else showRackDetail(sel.id);
+  }
 }
 function updateUndoButtons() {
   el('btn-undo').disabled = !state.undoStack.length;
@@ -1786,18 +1805,13 @@ function ensureCurrentRoom() {
 /* ============================================================
  * Rack calculations & validation
  * ============================================================ */
-function sidesOverlap(a, b) {
-  if (a === 'both' || b === 'both' || a === 'none' || b === 'none') return true;
-  return a === b;
-}
-function validateDevicePlacement(rack, startU, heightU, side, excludeDeviceId) {
+function validateDevicePlacement(rack, startU, heightU, excludeDeviceId) {
   if (!Number.isInteger(startU) || startU < 1) return { ok: false, message: '起始 U 位必须是大于等于 1 的整数。' };
   if (!Number.isInteger(heightU) || heightU < 1) return { ok: false, message: '设备高度必须是大于等于 1 的整数。' };
   const endU = startU + heightU - 1;
   if (endU > rack.totalU) return { ok: false, message: `设备占用 ${startU}U-${endU}U，超出机柜总高度 ${rack.totalU}U。` };
   for (const dev of rack.devices) {
     if (dev.id === excludeDeviceId) continue;
-    if (!sidesOverlap(side || 'front', dev.side || 'front')) continue;
     const devEnd = dev.startU + dev.heightU - 1;
     if (startU <= devEnd && endU >= dev.startU) {
       return { ok: false, message: `设备占用 ${startU}U-${endU}U，但 ${Math.max(startU, dev.startU)}U-${Math.min(endU, devEnd)}U 已被设备“${dev.name}”(${dev.startU}U-${devEnd}U)占用。` };
@@ -1827,11 +1841,11 @@ function calculateRackUsage(rack) {
     estPowerW
   };
 }
-function findFreeU(rack, heightU, side, fromTop) {
+function findFreeU(rack, heightU, fromTop) {
   const range = [];
   if (fromTop) for (let u = rack.totalU - heightU + 1; u >= 1; u--) range.push(u);
   else for (let u = 1; u <= rack.totalU - heightU + 1; u++) range.push(u);
-  for (const u of range) if (validateDevicePlacement(rack, u, heightU, side).ok) return u;
+  for (const u of range) if (validateDevicePlacement(rack, u, heightU).ok) return u;
   return null;
 }
 function getDeviceMgmtIp(dev) {
@@ -2099,13 +2113,12 @@ function renderRackCard(room, row, rack) {
         <span class="rack-code">${esc(rack.code)}</span>
         <span class="rack-actions">
           <button data-rack-action="add-device" title="添加设备">＋</button>
-          <button data-rack-action="flip" title="切换正/背面">${rack.showBack ? '背' : '正'}</button>
           <button data-rack-action="edit" title="编辑">✎</button>
         </span>
       </div>
       <div class="rack-body">
         <div class="u-labels" style="height:${bodyH}px;">${labels.join('')}</div>
-        <div class="u-space" data-rack-id="${rack.id}" style="height:${bodyH}px;">${devices}</div>
+        <div class="u-space" data-rack-id="${rack.id}" style="height:${bodyH + 4}px;">${devices}</div>
       </div>
       <div class="rack-footer">
         <div>设备 ${usage.deviceCount} · U位 ${usage.usedU}/${rack.totalU} (${pct.toFixed(1)}%) · 最大连续空闲 ${usage.maxFree}U</div>
@@ -2118,13 +2131,9 @@ function renderDeviceBlock(rack, dev) {
   const uH = U_HEIGHT_PX;
   const typeInfo = DEVICE_TYPES[dev.type] || DEVICE_TYPES.other;
   const statusInfo = DEVICE_STATUSES[dev.status] || DEVICE_STATUSES.running;
-  const bottom = (dev.startU - 1) * uH;
+  const bottom = (dev.startU - 1) * uH + 1;
   const h = dev.heightU * uH;
   const ip = getDeviceMgmtIp(dev);
-  const sideHidden = rack.showBack
-    ? (dev.side === 'front')
-    : (dev.side === 'back');
-  if (sideHidden) return '';
   const classes = ['device-block'];
   if (state.selected && state.selected.kind === 'device' && state.selected.id === dev.id) classes.push('selected');
   if (state.search) classes.push(deviceMatchesSearch(dev) ? 'highlighted' : 'dimmed');
@@ -2216,7 +2225,6 @@ function showDeviceDetail(deviceId) {
       ${detailRow('类型', typeInfo.label)}
       ${detailRow('状态', statusInfo.label)}
       ${detailRow('位置', `${room.name} / ${row.name} / ${rack.name} / ${dev.startU}U-${endU}U`)}
-      ${detailRow('安装方向', DEVICE_SIDES[dev.side])}
       ${detailRow('资产编号', dev.assetTag)}
       ${detailRow('序列号', dev.serialNumber)}
       ${detailRow('厂商 / 型号', [dev.manufacturer, dev.model].filter(Boolean).join(' '))}
@@ -2564,7 +2572,7 @@ function deleteRow(rowId) {
   showConfirm(`确定删除机柜排“${row.name}”？\n将同时删除 ${row.racks.length} 个机柜、${devices} 台设备。`, () => {
     commitSnapshot();
     room.rows = room.rows.filter(r => r.id !== rowId);
-    room.rows.forEach((r, i) => r.order = i + 1);
+    [...room.rows].sort((a, b) => a.order - b.order).forEach((r, i) => r.order = i + 1);
     saveToLocalStorage(); renderAll();
     showToast('机柜排已删除', 'ok');
   }, '删除');
@@ -2665,7 +2673,7 @@ function deleteRack(rackId) {
   const doDelete = () => {
     commitSnapshot();
     found.row.racks = found.row.racks.filter(r => r.id !== rackId);
-    found.row.racks.forEach((r, i) => r.order = i + 1);
+    [...found.row.racks].sort((a, b) => a.order - b.order).forEach((r, i) => r.order = i + 1);
     if (state.selected && state.selected.id === rackId) { state.selected = null; closeDrawer(); }
     saveToLocalStorage(); renderAll();
     showToast('机柜已删除', 'ok');
@@ -2800,8 +2808,9 @@ function collectList(container) {
       obj[inp.dataset.f] = inp.type === 'checkbox' ? inp.checked : inp.value.trim();
     });
     return obj;
+    // 下拉默认值与数量默认值不计入"非空"判断, 避免空行被保存
   }).filter(o => Object.entries(o).some(([k, v]) =>
-    !['kind', 'type', 'interface'].includes(k) && v !== '' && v !== false));
+    !['kind', 'type', 'interface', 'count', 'portCount', 'quantity'].includes(k) && v !== '' && v !== false));
 }
 function openDeviceModal(rackId, deviceId) {
   const found = getRackById(rackId);
@@ -2810,7 +2819,7 @@ function openDeviceModal(rackId, deviceId) {
   const dev = deviceId ? rack.devices.find(d => d.id === deviceId) : null;
   const d = dev || {
     name: '', type: 'server', assetTag: '', serialNumber: '', manufacturer: '', model: '',
-    startU: findFreeU(rack, 2, 'front', false) || 1, heightU: 2, side: 'front', status: 'running',
+    startU: findFreeU(rack, 2, false) || 1, heightU: 2, status: 'running',
     purpose: '', business: '', department: '', owner: '', contact: '', installDate: '', warrantyDate: '', notes: '',
     networks: [], networkModules: [], power: {}, cpu: {}, memory: {}, disks: [], gpus: [], system: {}, switchInfo: {}
   };
@@ -2825,7 +2834,6 @@ function openDeviceModal(rackId, deviceId) {
       ${formField('设备类型', selectInput('type', d.type, typeOptions, 'id="dev-type-select"'))}
       ${formField('起始 U 位', textInput('startU', d.startU, 'type="number" min="1"'), { required: true })}
       ${formField('占用 U 数', textInput('heightU', d.heightU, 'type="number" min="1" max="42"'), { required: true })}
-      ${formField('安装方向', selectInput('side', d.side || 'front', Object.entries(DEVICE_SIDES).map(([v, l]) => ({ value: v, label: l }))))}
       ${formField('设备状态', selectInput('status', d.status || 'running', Object.entries(DEVICE_STATUSES).map(([v, s]) => ({ value: v, label: s.label }))))}
       ${formField('资产编号', textInput('assetTag', d.assetTag))}
       ${formField('序列号', textInput('serialNumber', d.serialNumber))}
@@ -2924,8 +2932,7 @@ function openDeviceModal(rackId, deviceId) {
       dev ? null : { label: '自动寻找空位', onClick: (root) => {
         const f = el('device-form');
         const h = clampNum(formFieldEl(f, 'heightU').value, 1, rack.totalU, 1);
-        const side = formFieldEl(f, 'side').value;
-        const u = findFreeU(rack, h, side, false);
+        const u = findFreeU(rack, h, false);
         if (u === null) showToast('没有足够连续空闲 U 位', 'warn');
         else { formFieldEl(f, 'startU').value = u; showToast(`已定位到 ${u}U`, 'ok'); }
       } },
@@ -2976,7 +2983,7 @@ function saveDeviceForm(root, room, rack, existingDev) {
   if (!v.name) return showErr('设备名称不能为空。');
   const startU = Number(v.startU), heightU = Number(v.heightU);
   if (!Number.isInteger(startU) || !Number.isInteger(heightU)) return showErr('起始 U 位和占用 U 数必须是整数。');
-  const check = validateDevicePlacement(rack, startU, heightU, v.side, existingDev ? existingDev.id : null);
+  const check = validateDevicePlacement(rack, startU, heightU, existingDev ? existingDev.id : null);
   if (!check.ok) return showErr(check.message);
   const networks = collectList(el('network-list'));
   for (const n of networks) {
@@ -2992,7 +2999,7 @@ function saveDeviceForm(root, room, rack, existingDev) {
   commitSnapshot();
   const devData = {
     name: v.name, type: v.type, assetTag: v.assetTag, serialNumber: v.serialNumber,
-    manufacturer: v.manufacturer, model: v.model, startU, heightU, side: v.side, status: v.status,
+    manufacturer: v.manufacturer, model: v.model, startU, heightU, status: v.status,
     purpose: v.purpose, business: v.business, department: v.department, owner: v.owner, contact: v.contact,
     installDate: v.installDate, warrantyDate: v.warrantyDate, notes: v.notes,
     networks, networkModules,
@@ -3029,7 +3036,7 @@ function duplicateDevice(deviceId) {
   const loc = findDeviceLocation(deviceId);
   if (!loc) return;
   const src = loc.device;
-  const startU = findFreeU(loc.rack, src.heightU, src.side, false);
+  const startU = findFreeU(loc.rack, src.heightU, false);
   if (startU === null) { showToast('机柜内没有足够的连续空闲 U 位，无法复制。', 'error'); return; }
   commitSnapshot();
   const copy = JSON.parse(JSON.stringify(src));
@@ -3062,9 +3069,9 @@ function moveDeviceToRack(deviceId) {
         const target = getRackById(formFieldEl(f, 'rackId').value);
         if (!target) return;
         let u = formFieldEl(f, 'startU').value ? Number(formFieldEl(f, 'startU').value) : null;
-        if (u === null) u = findFreeU(target.rack, loc.device.heightU, loc.device.side, false);
+        if (u === null) u = findFreeU(target.rack, loc.device.heightU, false);
         if (u === null) { setLocalizedText(f.querySelector('[data-error]'), '目标机柜没有足够的连续空闲 U 位。'); f.querySelector('[data-error]').classList.remove('hidden'); return; }
-        const check = validateDevicePlacement(target.rack, u, loc.device.heightU, loc.device.side, target.rack.id === loc.rack.id ? loc.device.id : null);
+        const check = validateDevicePlacement(target.rack, u, loc.device.heightU, target.rack.id === loc.rack.id ? loc.device.id : null);
         if (!check.ok) { setLocalizedText(f.querySelector('[data-error]'), check.message); f.querySelector('[data-error]').classList.remove('hidden'); return; }
         commitSnapshot();
         loc.rack.devices = loc.rack.devices.filter(d => d.id !== deviceId);
@@ -3095,7 +3102,8 @@ function computeAlerts() {
       else if (maxW > 0 && usage.estPowerW > maxW * 0.8) alerts.push({ level: '警告', text: `${rack.name} 估算功率超过最大功率的 80%` });
       for (const dev of rack.devices) {
         if (dev.status === 'fault') alerts.push({ level: '严重', text: `设备「${dev.name}」(${rack.name}) 状态为故障` });
-        if (dev.warrantyDate && new Date(dev.warrantyDate).getTime() < soon && new Date(dev.warrantyDate).getTime() > 0)
+        const warrantyTime = dev.warrantyDate ? new Date(dev.warrantyDate).getTime() : 0;
+        if (warrantyTime >= Date.now() && warrantyTime <= soon)
           alerts.push({ level: '提醒', text: `设备「${dev.name}」维保将在 30 天内到期（${dev.warrantyDate}）` });
         if (!['blank', 'patchpanel', 'cablemanager', 'pdu'].includes(dev.type) && !getDeviceMgmtIp(dev))
           alerts.push({ level: '信息', text: `设备「${dev.name}」(${rack.name}) 缺少管理 IP` });
@@ -3185,7 +3193,7 @@ function validateImportData(data) {
           if (!dev.id || !dev.name) errors.push(`设备缺少 id 或名称（${rack.name}）。`);
           if (ids.has(dev.id)) errors.push(`设备 ID 重复：${dev.id}`);
           ids.add(dev.id);
-          const check = validateDevicePlacement(rack, dev.startU, dev.heightU, dev.side || 'front', dev.id);
+          const check = validateDevicePlacement(rack, dev.startU, dev.heightU, dev.id);
           if (!check.ok) errors.push(`${rack.name} / ${dev.name}：${check.message}`);
         });
       });
@@ -3234,9 +3242,13 @@ function importApplicationData(file) {
         } },
         { label: '覆盖导入', className: 'primary', onClick: () => {
           commitSnapshot();
+          state.selected = null;
+          closeDrawer();
           state.data = migrateData({ schemaVersion: SCHEMA_VERSION, rooms: data.rooms, settings: data.settings || state.data.settings });
           ensureCurrentRoom();
           applyTheme(); applyPerformanceMode(); applyLanguage();
+          el('zoom-select').value = state.data.settings.zoom || '1';
+          switchView(state.data.settings.view || '3d', false, false);
           saveToLocalStorage(); closeModal(); renderAll();
           showToast('导入成功', 'ok');
         } }
@@ -3273,11 +3285,6 @@ function bindRackEvents(container) {
         const action = btn.dataset.rackAction;
         if (action === 'add-device') openDeviceModal(rackId);
         if (action === 'edit') openRackModal(null, rackId);
-        if (action === 'flip') {
-          const found = getRackById(rackId);
-          found.rack.showBack = !found.rack.showBack;
-          saveToLocalStorage(); renderAll();
-        }
       });
     });
     const header = card.querySelector('[data-rack-header]');
@@ -3289,7 +3296,6 @@ function bindRackEvents(container) {
         { label: '查看详情', onClick: () => showRackDetail(rackId) },
         { label: '编辑机柜', onClick: () => openRackModal(null, rackId) },
         { label: '添加设备', onClick: () => openDeviceModal(rackId) },
-        { label: '切换正/背面', onClick: () => { const f = getRackById(rackId); f.rack.showBack = !f.rack.showBack; saveToLocalStorage(); renderAll(); } },
         '-',
         { label: '复制机柜', onClick: () => duplicateRack(rackId, false) },
         { label: '复制机柜（含设备）', onClick: () => duplicateRack(rackId, true) },
@@ -3348,12 +3354,14 @@ function bindRackEvents(container) {
       const target = getRackById(rackId);
       if (!loc || !target) return;
       const rect = space.getBoundingClientRect();
-      const uH = U_HEIGHT_PX * currentZoomFactor();
+      const zoom = currentZoomFactor();
+      const uH = U_HEIGHT_PX * zoom;
       const offsetY = e.clientY - rect.top;
       const devH = loc.device.heightU * uH;
-      let startU = Math.round((rect.height - offsetY - devH / 2) / uH) + 1;
+      // u-space 有 2px 边框, 设备定位基于边框内侧, 计算时扣除上边框
+      let startU = Math.round((rect.height - 2 * zoom - offsetY - devH / 2) / uH) + 1;
       startU = Math.max(1, Math.min(target.rack.totalU - loc.device.heightU + 1, startU));
-      const check = validateDevicePlacement(target.rack, startU, loc.device.heightU, loc.device.side, loc.device.id);
+      const check = validateDevicePlacement(target.rack, startU, loc.device.heightU, loc.device.id);
       if (!check.ok) { showToast(check.message, 'error'); return; }
       commitSnapshot();
       loc.rack.devices = loc.rack.devices.filter(d => d.id !== deviceId);
@@ -3388,8 +3396,8 @@ const VIEW3D_LAYOUT = Object.freeze({
   unitHeight: 8,
   rackWidth: 112,
   rackGap: 34,
-  rowGap: 300,
-  rowZoneDepth: 180,
+  rowGap: 420,
+  rowZoneDepth: 220,
   scenePadding: 300
 });
 function calculate3dLayout(room) {
@@ -3398,8 +3406,8 @@ function calculate3dLayout(room) {
     : [];
   const maxRowLength = rows.length ? Math.max(...rows.map(row => row.racks.length)) : 0;
   const maxRackHeight = rows.length
-    ? Math.max(...rows.flatMap(row => row.racks.map(rack => rack.totalU * VIEW3D_LAYOUT.unitHeight)))
-    : 42 * VIEW3D_LAYOUT.unitHeight;
+    ? Math.max(...rows.flatMap(row => row.racks.map(rack => rack.totalU * VIEW3D_LAYOUT.unitHeight + 8)))
+    : 42 * VIEW3D_LAYOUT.unitHeight + 8;
   const sceneWidth = Math.max(
     620,
     maxRowLength * (VIEW3D_LAYOUT.rackWidth + VIEW3D_LAYOUT.rackGap) + VIEW3D_LAYOUT.scenePadding
@@ -3418,7 +3426,7 @@ function calculate3dFitScale(layout) {
   const availableWidth = Math.max(600, (viewport.clientWidth || 1200) - 80);
   const availableHeight = Math.max(420, (viewport.clientHeight || 720) - 100);
   const projectedHeight = layout.maxRackHeight * 0.86
-    + Math.max(0, layout.rows.length - 1) * VIEW3D_LAYOUT.rowGap * 0.55
+    + Math.max(0, layout.rows.length - 1) * VIEW3D_LAYOUT.rowGap * 0.85
     + 220;
   return Math.max(0.38, Math.min(0.92, availableWidth / layout.sceneWidth, availableHeight / projectedHeight));
 }
@@ -3499,9 +3507,10 @@ function renderView3d() {
     const rowY = (ri - (rows.length - 1) / 2) * VIEW3D_LAYOUT.rowGap;
     html += `<div class="floor-zone" data-row-zone="${row.id}" style="width:${rowW + 70}px;height:${VIEW3D_LAYOUT.rowZoneDepth}px;left:${-(rowW + 70) / 2}px;top:${rowY - VIEW3D_LAYOUT.rowZoneDepth / 2}px;"></div>`;
     html += `<div class="row3d" data-row-id="${row.id}" data-row-index="${ri}" style="transform:translate3d(${-rowW / 2}px, ${rowY}px, 0);">`;
-    html += `<div class="row3d-label" data-no-i18n style="left:${-62}px;top:54px;">${esc(row.name)}</div>`;
+    html += `<div class="row3d-label" data-no-i18n style="left:-24px;bottom:0;">${esc(row.name)}</div>`;
     racks.forEach((rack, ki) => {
-      const rackH = rack.totalU * U3;
+      // 机柜面有 4px 边框, 额外预留 8px 避免顶层 U 位设备压边框
+      const rackH = rack.totalU * U3 + 8;
       const depth = Math.round(70 + (rack.depthMm || 1200) / 1200 * 38);
       const x = ki * (RACK_W + GAP);
       const statusColor = RACK_STATUS_COLORS[rack.status] || '#22c55e';
@@ -3547,34 +3556,33 @@ function getDevice3dGroup(dev) {
 function renderDev3d(dev, u3, rackWidth, rackDepth) {
   const typeInfo = DEVICE_TYPES[dev.type] || DEVICE_TYPES.other;
   const statusInfo = DEVICE_STATUSES[dev.status] || DEVICE_STATUSES.running;
-  const bottom = (dev.startU - 1) * u3 + 5;
+  const bottom = (dev.startU - 1) * u3 + 4;
   const height = Math.max(6, dev.heightU * u3 - 2);
   const width = rackWidth - 16;
-  const deviceDepth = Math.min(30, Math.max(14, rackDepth * 0.28));
-  const faceOffset = rackDepth / 2 - deviceDepth / 2 + 2;
-  const isBack = dev.side === 'back';
+  const deviceDepth = Math.max(14, rackDepth - 10);
+  const faceOffset = (rackDepth - deviceDepth) / 2;
   const selected = state.selected && state.selected.kind === 'device' && state.selected.id === dev.id;
   const classes = ['dev3d', `device-${getDevice3dGroup(dev)}`, `status-${dev.status}`];
   if (selected) classes.push('selected');
   if (state.search) classes.push(deviceMatchesSearch(dev) ? 'highlighted' : 'dimmed');
   if (!devicePassesFilter(dev)) classes.push('dimmed');
-  const transform = isBack ? `rotateY(180deg) translateZ(${faceOffset}px)` : `translateZ(${faceOffset}px)`;
+  const transform = `translateZ(${faceOffset}px)`;
   const showName = height >= 13;
   const showIp = height >= 21 && getDeviceMgmtIp(dev);
-  const extraFaces = state.data.settings.renderQuality === 'low' ? '' : `
-    <div class="dev3d-face dev3d-back"></div>
+  const faceContent = `
+      <span class="dev-badge">${esc(typeInfo.badge)}</span>
+      ${showName ? `<span class="dev-name">${esc(dev.name)}</span>` : ''}
+      ${showIp ? `<span class="dev-ip">${esc(getDeviceMgmtIp(dev))}</span>` : getDeviceVisual3d(dev)}
+      <span class="dev3d-status" title="${esc(statusInfo.label)}"></span>`;
+  const sideFaces = state.data.settings.renderQuality === 'low' ? '' : `
     <div class="dev3d-face dev3d-right"></div>
     <div class="dev3d-face dev3d-top"></div>`;
   return `<div class="${classes.join(' ')}" data-device-id="${dev.id}" tabindex="0"
       aria-label="${esc(typeInfo.label)} ${esc(dev.name)}，${dev.startU}U 到 ${dev.startU + dev.heightU - 1}U"
       style="left:8px;bottom:${bottom}px;width:${width}px;height:${height}px;transform:${transform};--device-width:${width}px;--device-half-width:${width / 2}px;--device-height:${height}px;--device-half-height:${height / 2}px;--device-depth:${deviceDepth}px;--device-half-depth:${deviceDepth / 2}px;--device-color:${typeInfo.color};--device-status:${statusInfo.color};">
-    <div class="dev3d-face dev3d-front">
-      <span class="dev-badge">${esc(typeInfo.badge)}</span>
-      ${showName ? `<span class="dev-name">${esc(dev.name)}</span>` : ''}
-      ${showIp ? `<span class="dev-ip">${esc(getDeviceMgmtIp(dev))}</span>` : getDeviceVisual3d(dev)}
-      <span class="dev3d-status" title="${esc(statusInfo.label)}"></span>
-    </div>
-    ${extraFaces}
+    <div class="dev3d-face dev3d-front">${faceContent}</div>
+    <div class="dev3d-face dev3d-back">${faceContent}</div>
+    ${sideFaces}
   </div>`;
 }
 function bind3dObjectEvents(rotator) {
@@ -3662,7 +3670,9 @@ function bindView3dEvents() {
     dragging = true; panning = e.shiftKey; moved = 0;
     lastX = e.clientX; lastY = e.clientY;
     view.classList.add('is-dragging');
-    view.setPointerCapture(e.pointerId);
+    // 在机柜上按下时把指针捕获挂到机柜节点, 否则 click 会被重定向到视图容器, 导致单击/双击机柜失效
+    const captureTarget = e.target.closest('.rack3d') || view;
+    try { captureTarget.setPointerCapture(e.pointerId); } catch { /* 指针已释放时忽略 */ }
   });
   view.addEventListener('pointermove', (e) => {
     if (!dragging) return;
@@ -3722,7 +3732,7 @@ function generateSampleData() {
     const room = { id: uid('room'), name: '主机房', code: 'DC-01', region: '上海', floor: '3F', location: '张江数据中心', manager: '张工', contact: '13800000000', notes: '', rows: [], createdAt: nowIso(), updatedAt: nowIso() };
     const mkRack = (name, code, order) => ({ id: uid('rack'), name, code, totalU: 42, widthMm: 600, depthMm: 1200, maxLoadKg: 1000, maxPowerKw: 8, status: 'normal', purpose: '', owner: '', notes: '', order, devices: [], showBack: false, createdAt: nowIso(), updatedAt: nowIso() });
     const mkDev = (rack, o) => Object.assign({
-      id: uid('dev'), assetTag: '', serialNumber: '', manufacturer: '', model: '', side: 'front', status: 'running',
+      id: uid('dev'), assetTag: '', serialNumber: '', manufacturer: '', model: '', status: 'running',
       purpose: '', business: '', department: '', owner: '', contact: '', installDate: '', warrantyDate: '', notes: '',
       networks: [], networkModules: [], power: {}, cpu: {}, memory: {}, disks: [], gpus: [], system: {}, switchInfo: {}, createdAt: nowIso(), updatedAt: nowIso()
     }, o);
@@ -3733,7 +3743,7 @@ function generateSampleData() {
       mkDev(a01, { name: '虚拟化宿主机01', type: 'server', startU: 10, heightU: 2, manufacturer: 'Dell', model: 'R750', assetTag: 'FA-2024-001', networks: [{ kind: '管理IP', ip: '10.10.1.10', hostname: 'esxi-01' }, { kind: '带外管理IP', ip: '10.10.2.10' }], networkModules: [{ type: 'OCP 网卡', manufacturer: 'Broadcom', model: '57414', speed: '25GbE', portCount: 2, quantity: 1, purpose: '业务网络' }, { type: 'PCIe 网卡', manufacturer: 'Intel', model: 'X710', speed: '10GbE', portCount: 4, quantity: 1, purpose: '管理网络' }], cpu: { vendor: 'Intel', model: 'Xeon Gold 6348', sockets: 2, coresPerSocket: 32, totalCores: 64, frequencyGhz: 2.6 }, memory: { totalGb: 1024, count: 16, sizeGb: 64, type: 'DDR4' }, disks: [{ label: '槽位0', type: 'SATA SSD', interface: 'SATA', sizeGb: 960, count: 2, raid: 'RAID1', isSystem: true }, { label: '槽位2', type: 'NVMe SSD', interface: 'U.2', sizeGb: 3840, count: 8, raid: '', purpose: '数据' }], power: { ratedW: 800, estW: 460, psuCount: 2, dualPsu: true }, system: { os: 'VMware ESXi', osVersion: '8.0', isHypervisor: true, cluster: 'PROD-Cluster' } }),
       mkDev(a01, { name: '应用服务器01', type: 'server', startU: 12, heightU: 2, manufacturer: '浪潮', model: 'NF5280M6', networks: [{ kind: '管理IP', ip: '10.10.1.11' }], cpu: { vendor: 'Intel', model: 'Xeon Silver 4314', sockets: 2, coresPerSocket: 16, totalCores: 32 }, memory: { totalGb: 256, count: 8, sizeGb: 32, type: 'DDR4' }, disks: [{ label: '槽位0', type: 'SATA SSD', interface: 'SATA', sizeGb: 480, count: 2, raid: 'RAID1', isSystem: true }], power: { ratedW: 550, estW: 280 } }),
       mkDev(a01, { name: '防火墙01', type: 'firewall', startU: 40, heightU: 1, manufacturer: '深信服', model: 'AF-2000', networks: [{ kind: '管理IP', ip: '10.10.0.3' }], power: { ratedW: 150, estW: 90 } }),
-      mkDev(a01, { name: 'PDU-A', type: 'pdu', startU: 1, heightU: 1, side: 'back', power: {} })
+      mkDev(a01, { name: 'PDU-A', type: 'pdu', startU: 1, heightU: 1, power: {} })
     );
     const a02 = mkRack('A02', 'DC01-A02', 2);
     a02.devices.push(
@@ -3830,9 +3840,14 @@ function bindGlobalEvents() {
     const room = getCurrentRoom();
     if (!room) { showToast('请先创建机房', 'warn'); return; }
     let target = null;
-    for (const row of room.rows) for (const rack of row.racks) { target = rack; break; }
+    for (const row of [...room.rows].sort((a, b) => a.order - b.order)) {
+      if (row.racks.length) { target = [...row.racks].sort((a, b) => a.order - b.order)[0]; break; }
+    }
     if (!target) { showToast('请先创建机柜', 'warn'); return; }
-    if (state.selected && state.selected.kind === 'rack') target = getRackById(state.selected.id).rack;
+    if (state.selected && state.selected.kind === 'rack') {
+      const found = getRackById(state.selected.id);
+      if (found) target = found.rack;
+    }
     openDeviceModal(target.id);
   });
   el('btn-view-2d').addEventListener('click', () => switchView('2d'));
@@ -3939,7 +3954,7 @@ function bindGlobalEvents() {
     else if (mod && e.key.toLowerCase() === 'f') { e.preventDefault(); el('global-search').focus(); }
     else if (mod && e.key.toLowerCase() === 'z' && e.shiftKey) { e.preventDefault(); redo(); }
     else if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
-    else if (e.key === 'Escape') { closeModal(); closeContextMenu(); hideTooltip(true); }
+    else if (e.key === 'Escape') { closeModal(); closeContextMenu(); hideTooltip(true); closeDrawer(); }
     else if (e.key === 'Delete' && state.selected && state.selected.kind === 'device' && !e.target.closest('input,textarea,select')) {
       deleteDevice(state.selected.id);
     }
