@@ -100,5 +100,4 @@ COPILOT.md
 *.md
 
 # Keep the required project instruction
-!AGENTS.md
 !README.md
