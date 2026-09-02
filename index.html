@@ -24,7 +24,6 @@
   --rack-frame: #334155;
   --rack-u-line: #e2e8f0;
   --rack-u-text: #94a3b8;
-  --floor-grid: rgba(100, 116, 139, 0.18);
   --rack-width: 190px;
   --rack-u-height: 16px;
   --panel-width: 380px;
@@ -49,7 +48,6 @@
   --rack-frame: #64748b;
   --rack-u-line: #243040;
   --rack-u-text: #55677d;
-  --floor-grid: rgba(148, 163, 184, 0.12);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
@@ -235,6 +233,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   overflow: hidden;
   flex-shrink: 0;
   contain: layout paint style;
+  content-visibility: auto;
+  contain-intrinsic-size: 230px 780px;
   /* 固定卡片宽度, 避免底部统计文本长短变化引起整排机柜位置漂移 */
   width: calc(var(--rack-width) + 44px);
 }
@@ -477,7 +477,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   white-space: pre-line;
   max-width: 300px;
   contain: layout paint;
-  will-change: left, top;
   transform: translateZ(0);
 }
 #toast-root { position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%); z-index: 120; display: flex; flex-direction: column; gap: 8px; align-items: center; }
@@ -523,6 +522,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
     linear-gradient(180deg, #dce8f2 0%, #c8d6e2 56%, #b8c7d3 100%);
 }
 #view3d.is-dragging { cursor: grabbing; }
+#view3d.is-dragging .scene-rotator { transition: none; }
 .scene-3d {
   position: absolute;
   left: 50%;
@@ -593,8 +593,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   content: "";
   position: absolute;
   inset: 14px 10px -10px;
-  background: rgba(0, 0, 0, 0.35);
-  filter: blur(9px);
+  background: transparent;
+  box-shadow: 0 6px 16px 8px rgba(0, 0, 0, 0.35);
   transform: translateZ(var(--rack-shadow-depth));
   pointer-events: none;
 }
@@ -750,7 +750,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   color: var(--scene-text);
   background: var(--scene-panel);
   border-color: var(--scene-border);
-  backdrop-filter: blur(10px);
 }
 .view3d-toolbar button:hover,
 .view3d-toolbar button.active { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.65); background: rgba(14, 116, 144, 0.22); }
@@ -769,7 +768,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   border: 1px solid var(--scene-border);
   border-radius: 8px;
   font-size: 10px;
-  backdrop-filter: blur(10px);
 }
 .scene-legend span { display: flex; align-items: center; gap: 4px; }
 .scene-legend i { width: 7px; height: 7px; border-radius: 2px; }
@@ -785,7 +783,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   padding: 7px 10px;
   font-size: 10px;
   line-height: 1.7;
-  backdrop-filter: blur(10px);
 }
 .view3d-empty {
   position: absolute;
@@ -811,10 +808,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 [data-render-quality="low"] #drawer,
 [data-render-quality="low"] .scene-rotator { transition: none; }
 [data-render-quality="low"] .scene-rotator { will-change: auto; }
-[data-render-quality="low"] .rack-card {
-  content-visibility: auto;
-  contain-intrinsic-size: 230px 780px;
-}
 [data-render-quality="low"] .rack3d::after,
 [data-render-quality="low"] .rack3d-name small,
 [data-render-quality="low"] .dev3d-visual { display: none; }
@@ -826,9 +819,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 [data-render-quality="low"] .dev3d-status { box-shadow: none; }
 [data-render-quality="low"] .dev3d.status-fault .dev3d-front,
 [data-render-quality="low"] .toast { animation: none; }
-[data-render-quality="low"] .view3d-toolbar button,
-[data-render-quality="low"] .scene-legend,
-[data-render-quality="low"] .view3d-hint { backdrop-filter: none; }
 
 @media (prefers-reduced-motion: reduce) {
   #drawer, .scene-rotator { transition: none; }
@@ -853,7 +843,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 
 /* ========== 打印 ========== */
 @media print {
-  #toolbar, #sidebar, #statusbar, #drawer, .row-actions, .rack-actions, .view3d-hint, .view3d-toolbar { display: none !important; }
+  #toolbar, #sidebar, #statusbar, #drawer, .row-actions, .rack-actions, .view3d-hint, .view3d-toolbar, .scene-dashboard, .scene-legend { display: none !important; }
   body { background: #fff; overflow: visible; }
   #viewport { overflow: visible; }
   .rack-card { break-inside: avoid; }
@@ -929,7 +919,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
       <div id="view2d" class="hidden"></div>
       <div id="view3d" class="xray">
         <div class="scene-dashboard">
-          <div class="eyebrow">Live room overview</div>
+          <div class="eyebrow">实时机房总览</div>
           <h2 id="scene-room-title">3D 机房总览</h2>
           <p id="scene-room-summary">等待载入机房数据</p>
         </div>
@@ -1052,6 +1042,7 @@ const UI_EN = Object.freeze({
   '2D 视图': '2D View',
   '3D 视图': '3D View',
   '3D 机房总览': '3D Room Overview',
+  '实时机房总览': 'Live room overview',
   '3D 视图缩放': '3D view zoom',
   '缩放': 'Zoom',
   '缩小': 'Zoom out',
@@ -1170,9 +1161,12 @@ const UI_EN = Object.freeze({
   '移动到其他机柜': 'Move to Another Rack',
   '编辑机柜': 'Edit Rack',
   '添加设备': 'Add Device',
+  '复制机柜': 'Copy Rack',
   '复制机柜（含设备）': 'Copy Rack (with Devices)',
+  '移动到其他机柜排': 'Move to Another Rack Row',
   '清空机柜设备': 'Clear Rack Devices',
   '删除机柜': 'Delete Rack',
+  '删除设备': 'Delete Device',
   '切换正/背面': 'Switch Front / Back',
   '双击编辑机柜 · 右键更多操作': 'Double-click to edit · Right-click for more',
   '取消': 'Cancel',
@@ -1427,6 +1421,7 @@ const UI_EN = Object.freeze({
   '「覆盖导入」将替换当前全部数据；「合并导入」仅添加 ID 不冲突的机房。': 'Replace Import will replace all current data; Merge Import only adds rooms whose IDs do not conflict.',
   '保存失败': 'Save failed',
   '导入失败': 'Import failed',
+  '导入失败：文件内容无效': 'Import failed: invalid file content',
   '原始容量自动计算': 'Raw capacity calculated automatically'
 });
 
@@ -1490,7 +1485,21 @@ const UI_EN_DYNAMIC = Object.freeze([
   [/^确定删除机柜“(.+)”？$/, 'Delete rack “$1”?'],
   [/^确定清空机柜“(.+)”内的 (\d+) 台设备？$/, 'Clear all $2 devices from rack “$1”?'],
   [/^确定删除设备“(.+)”（(.+) \/ (\d+)U-(\d+)U）？$/, 'Delete device “$1” ($2 / $3U-$4U)?'],
-  [/^将生成一份示例机房数据（主机房 \+ 6 个机柜 \+ 示例设备），不影响现有数据。\n是否继续？$/, 'A sample room will be added (Main Data Center + 6 racks + sample devices) without changing existing data.\nContinue?']
+  [/^将生成一份示例机房数据（主机房 \+ 6 个机柜 \+ 示例设备），不影响现有数据。\n是否继续？$/, 'A sample room will be added (Main Data Center + 6 racks + sample devices) without changing existing data.\nContinue?'],
+  [/^存在设备超出 (\d+)U，请先移除相关设备。$/, 'Some devices extend beyond $1U. Remove those devices first.'],
+  [/^数据版本 (.+) 高于当前支持的版本 (\d+)。$/, 'Schema version $1 is newer than the supported version $2.'],
+  [/^机房 #(\d+) 缺少 id 或名称。$/, 'Room #$1 is missing an id or name.'],
+  [/^机房 ID 重复：(.+)$/, 'Duplicate room ID: $1'],
+  [/^机房 #(\d+) 的 rows 必须是数组。$/, 'Room #$1: rows must be an array.'],
+  [/^机柜排缺少 id 或名称（(.+)）。$/, 'Rack row is missing an id or name ($1).'],
+  [/^机柜排（(.+)）的 racks 必须是数组。$/, 'Rack row ($1): racks must be an array.'],
+  [/^机柜缺少 id 或名称（(.+)）。$/, 'Rack is missing an id or name ($1).'],
+  [/^机柜 ID 重复：(.+)$/, 'Duplicate rack ID: $1'],
+  [/^机柜（(.+)）的 U 位总数无效。$/, 'Rack ($1) has an invalid total U.'],
+  [/^机柜（(.+)）的 devices 必须是数组。$/, 'Rack ($1): devices must be an array.'],
+  [/^设备缺少 id 或名称（(.+)）。$/, 'Device is missing an id or name ($1).'],
+  [/^设备 ID 重复：(.+)$/, 'Duplicate device ID: $1'],
+  [/^(.+) \/ (.+)：(.+)$/, '$1 / $2: $3']
 ]);
 
 const UI_TEXT_STATE = new WeakMap();
@@ -1515,6 +1524,7 @@ function translateUiText(value) {
 }
 function localizeSubtree(root) {
   if (!root || typeof document === 'undefined') return;
+  const lang = isEnglishUi() ? 'en' : 'zh';
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node;
   while ((node = walker.nextNode())) {
@@ -1522,10 +1532,13 @@ function localizeSubtree(root) {
     if (!parent || parent.matches('script, style') || parent.closest('[data-no-i18n], .room-name, .rack-name, .rack-code, .dev-name, .r-title, .r-loc')) continue;
     const current = node.nodeValue;
     let record = UI_TEXT_STATE.get(node);
+    // 语言未变且文本未变时跳过, 避免每次渲染都重跑翻译正则
+    if (record && record.lang === lang && current === record.last) continue;
     if (!record || current !== record.last) record = { source: current, last: current };
-    const next = isEnglishUi() ? translateUiText(record.source) : record.source;
+    const next = lang === 'en' ? translateUiText(record.source) : record.source;
     node.nodeValue = next;
     record.last = next;
+    record.lang = lang;
     UI_TEXT_STATE.set(node, record);
   }
   const elements = root.querySelectorAll ? root.querySelectorAll('*') : [];
@@ -1536,10 +1549,12 @@ function localizeSubtree(root) {
       if (!element.hasAttribute(attribute)) continue;
       const current = element.getAttribute(attribute);
       let record = records[attribute];
+      if (record && record.lang === lang && current === record.last) continue;
       if (!record || current !== record.last) record = { source: current, last: current };
-      const next = isEnglishUi() ? translateUiText(record.source) : record.source;
+      const next = lang === 'en' ? translateUiText(record.source) : record.source;
       element.setAttribute(attribute, next);
       record.last = next;
+      record.lang = lang;
       records[attribute] = record;
     }
     UI_ATTRIBUTE_STATE.set(element, records);
@@ -1692,11 +1707,26 @@ function migrateData(data) {
   }
   return data;
 }
+// 过滤非法条目并补齐数组层级, 防止损坏的本地存档导致渲染崩溃
+function sanitizeDataShape(data) {
+  if (!data || !Array.isArray(data.rooms)) return data;
+  data.rooms = data.rooms.filter(room => room && typeof room === 'object');
+  for (const room of data.rooms) {
+    room.rows = (Array.isArray(room.rows) ? room.rows : []).filter(row => row && typeof row === 'object');
+    for (const row of room.rows) {
+      row.racks = (Array.isArray(row.racks) ? row.racks : []).filter(rack => rack && typeof rack === 'object');
+      for (const rack of row.racks) {
+        rack.devices = (Array.isArray(rack.devices) ? rack.devices : []).filter(dev => dev && typeof dev === 'object');
+      }
+    }
+  }
+  return data;
+}
 function loadFromLocalStorage() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return false;
-    const data = migrateData(JSON.parse(raw));
+    const data = sanitizeDataShape(migrateData(JSON.parse(raw)));
     if (!data || !Array.isArray(data.rooms)) return false;
     state.data = data;
     return true;
@@ -1727,17 +1757,27 @@ function saveToLocalStorage(immediate) {
 /* ============================================================
  * Undo / Redo
  * ============================================================ */
+const UNDO_STACK_MAX_BYTES = 16 * 1024 * 1024;
+let undoStackBytes = 0;
 function commitSnapshot() {
-  state.undoStack.push(JSON.stringify(state.data));
-  if (state.undoStack.length > 50) state.undoStack.shift();
+  rackUsageCache.clear();
+  const snapshot = JSON.stringify(state.data);
+  state.undoStack.push(snapshot);
+  undoStackBytes += snapshot.length;
+  while (state.undoStack.length > 50 || (state.undoStack.length > 1 && undoStackBytes > UNDO_STACK_MAX_BYTES)) {
+    undoStackBytes -= state.undoStack.shift().length;
+  }
   state.redoStack = [];
   updateUndoButtons();
 }
 function undo() {
   if (!state.undoStack.length) { showToast('没有可撤销的操作', 'warn'); return; }
   state.redoStack.push(JSON.stringify(state.data));
-  state.data = JSON.parse(state.undoStack.pop());
+  const snapshot = state.undoStack.pop();
+  undoStackBytes -= snapshot.length;
+  state.data = JSON.parse(snapshot);
   ensureCurrentRoom();
+  applySettingsToUI();
   saveToLocalStorage();
   renderAll();
   syncDrawerSelection();
@@ -1745,9 +1785,12 @@ function undo() {
 }
 function redo() {
   if (!state.redoStack.length) { showToast('没有可重做的操作', 'warn'); return; }
-  state.undoStack.push(JSON.stringify(state.data));
+  const snapshot = JSON.stringify(state.data);
+  state.undoStack.push(snapshot);
+  undoStackBytes += snapshot.length;
   state.data = JSON.parse(state.redoStack.pop());
   ensureCurrentRoom();
+  applySettingsToUI();
   saveToLocalStorage();
   renderAll();
   syncDrawerSelection();
@@ -1819,7 +1862,11 @@ function validateDevicePlacement(rack, startU, heightU, excludeDeviceId) {
   }
   return { ok: true };
 }
+// 同一轮渲染中机柜用量会被统计/告警/卡片重复计算, 结果按机柜对象缓存, 在 renderAll 与 commitSnapshot 开头清空
+const rackUsageCache = new Map();
 function calculateRackUsage(rack) {
+  const cached = rackUsageCache.get(rack);
+  if (cached) return cached;
   const usedSet = new Set();
   let estPowerW = 0;
   for (const dev of rack.devices) {
@@ -1834,12 +1881,14 @@ function calculateRackUsage(rack) {
     else cur++;
   }
   maxFree = Math.max(maxFree, cur);
-  return {
+  const result = {
     usedU, freeU, maxFree,
     usagePct: rack.totalU ? (usedU / rack.totalU * 100) : 0,
     deviceCount: rack.devices.length,
     estPowerW
   };
+  rackUsageCache.set(rack, result);
+  return result;
 }
 function findFreeU(rack, heightU, fromTop) {
   const range = [];
@@ -1888,7 +1937,7 @@ function openModal(options) {
   root.querySelector('.modal-mask').addEventListener('mousedown', e => {
     if (e.target.classList.contains('modal-mask')) closeModal();
   });
-  if (options.onOpen) options.onOpen(root);
+  if (options.onOpen) options.onOpen(root.querySelector('.modal'));
   localizeSubtree(root);
   return root;
 }
@@ -2031,6 +2080,18 @@ function devicePassesFilter(dev) {
   if (state.filterStatus && dev.status !== state.filterStatus) return false;
   return true;
 }
+// 搜索/筛选变化时只在当前视图的现有 DOM 上切换高亮, 不整体重渲染
+function applyDeviceHighlight() {
+  const is3d = state.data.settings.view === '3d';
+  const view = el(is3d ? 'view3d' : 'view2d');
+  view.querySelectorAll(is3d ? '.dev3d[data-device-id]' : '.device-block[data-device-id]').forEach(node => {
+    const loc = findDeviceLocation(node.dataset.deviceId);
+    if (!loc) return;
+    node.classList.remove('highlighted', 'dimmed');
+    if (state.search) node.classList.add(deviceMatchesSearch(loc.device) ? 'highlighted' : 'dimmed');
+    if (!devicePassesFilter(loc.device)) node.classList.add('dimmed');
+  });
+}
 function renderView2d() {
   const container = el('view2d');
   const room = getCurrentRoom();
@@ -2160,7 +2221,7 @@ function renderStatusbar(stats, alertItems) {
   const saveTxt = state.dirty ? '● 未保存' : (state.lastSaved ? '已保存 ' + state.lastSaved.toLocaleTimeString('zh-CN', { hour12: false }) : '已加载');
   const room = getCurrentRoom();
   el('statusbar').innerHTML = `
-    <span>当前机房：<b>${room ? esc(room.name) : '—'}</b></span>
+    <span>当前机房：<b data-no-i18n>${room ? esc(room.name) : '—'}</b></span>
     <span>机柜 ${s.racks}</span>
     <span>设备 ${s.devices}</span>
     <span>U位使用率 ${s.totalU ? (s.usedU / s.totalU * 100).toFixed(1) : 0}%</span>
@@ -2176,6 +2237,15 @@ function renderStatusbar(stats, alertItems) {
  * ============================================================ */
 function closeDrawer() { el('drawer').classList.remove('open'); }
 function openDrawer() { el('drawer').classList.add('open'); }
+// 仅切换选中高亮, 无需整体重渲染
+function updateSelectionStyles() {
+  document.querySelectorAll('#view2d .selected, #view3d .selected').forEach(n => n.classList.remove('selected'));
+  if (!state.selected) return;
+  const selector = state.selected.kind === 'device'
+    ? `.device-block[data-device-id="${state.selected.id}"], .dev3d[data-device-id="${state.selected.id}"]`
+    : `.rack-card[data-rack-id="${state.selected.id}"], .rack3d[data-rack-id="${state.selected.id}"]`;
+  document.querySelectorAll(selector).forEach(n => n.classList.add('selected'));
+}
 function detailRow(label, value) {
   if (value === undefined || value === null || value === '') return '';
   const displayValue = isEnglishUi() && UI_EN[String(value)] ? UI_EN[String(value)] : value;
@@ -2279,9 +2349,9 @@ function showDeviceDetail(deviceId) {
   el('drawer-edit').addEventListener('click', () => openDeviceModal(rack.id, dev.id));
   el('drawer-copy').addEventListener('click', () => duplicateDevice(dev.id));
   el('drawer-delete').addEventListener('click', () => deleteDevice(dev.id));
-  el('drawer-close').addEventListener('click', () => { state.selected = null; closeDrawer(); renderAll(); });
+  el('drawer-close').addEventListener('click', () => { state.selected = null; closeDrawer(); updateSelectionStyles(); });
   openDrawer();
-  renderAll();
+  updateSelectionStyles();
 }
 function showRackDetail(rackId) {
   const found = getRackById(rackId);
@@ -2318,9 +2388,9 @@ function showRackDetail(rackId) {
     ${rack.notes ? `<div class="detail-section"><h4>备注</h4><p data-no-i18n style="font-size:12px;white-space:pre-wrap;">${esc(rack.notes)}</p></div>` : ''}`;
   el('drawer-edit').addEventListener('click', () => openRackModal(row.id, rack.id));
   el('drawer-add-device').addEventListener('click', () => openDeviceModal(rack.id));
-  el('drawer-close').addEventListener('click', () => { state.selected = null; closeDrawer(); renderAll(); });
+  el('drawer-close').addEventListener('click', () => { state.selected = null; closeDrawer(); updateSelectionStyles(); });
   openDrawer();
-  renderAll();
+  updateSelectionStyles();
 }
 
 /* ============================================================
@@ -2516,6 +2586,8 @@ function deleteRoom(roomId) {
     commitSnapshot();
     state.data.rooms = state.data.rooms.filter(r => r.id !== roomId);
     ensureCurrentRoom();
+    state.selected = null;
+    closeDrawer();
     saveToLocalStorage(); renderAll();
     showToast('机房已删除', 'ok');
   }, '删除');
@@ -2939,7 +3011,7 @@ function openDeviceModal(rackId, deviceId) {
       { label: '取消', onClick: closeModal },
       { label: '保存', className: 'primary', onClick: (root) => saveDeviceForm(root, room, rack, dev) }
     ].filter(Boolean),
-    onOpen: (root) => {
+    onOpen: (modal) => {
       const f = el('device-form');
       const typeSel = el('dev-type-select');
       const updateSections = () => {
@@ -2947,7 +3019,10 @@ function openDeviceModal(rackId, deviceId) {
         const isServer = SERVER_LIKE_TYPES.includes(t);
         const isGpu = GPU_TYPES.includes(t);
         const isSwitch = ['switch', 'fiberswitch', 'router'].includes(t);
-        f.querySelectorAll('#sec-server > *').forEach(n => n.style.display = isServer ? '' : 'none');
+        // sec-gpu 自身保持 display:contents 参与 grid 布局, 不能被子元素循环覆盖
+        f.querySelectorAll('#sec-server > *').forEach(n => { if (n.id !== 'sec-gpu') n.style.display = isServer ? '' : 'none'; });
+        const gpuSec = f.querySelector('#sec-gpu');
+        if (gpuSec) gpuSec.style.display = isServer ? 'contents' : 'none';
         f.querySelectorAll('#sec-gpu > *').forEach(n => n.style.display = isGpu || t === 'server' ? '' : 'none');
         f.querySelectorAll('#sec-switch > *').forEach(n => n.style.display = isSwitch ? '' : 'none');
       };
@@ -2960,7 +3035,7 @@ function openDeviceModal(rackId, deviceId) {
       };
       formFieldEl(f, 'cpu_sockets').addEventListener('input', calcCores);
       formFieldEl(f, 'cpu_coresPerSocket').addEventListener('input', calcCores);
-      root.addEventListener('click', (e) => {
+      modal.addEventListener('click', (e) => {
         const addBtn = e.target.closest('[data-add-row]');
         if (addBtn) {
           const kind = addBtn.dataset.addRow;
@@ -3155,10 +3230,13 @@ function exportApplicationData(scope) {
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(blob);
+  a.href = url;
   a.download = `rack-export-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(a.href);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
   showToast('导出成功', 'ok');
 }
 function openExportMenu() {
@@ -3179,20 +3257,34 @@ function validateImportData(data) {
   if (Number(data.schemaVersion) > SCHEMA_VERSION) errors.push(`数据版本 ${data.schemaVersion} 高于当前支持的版本 ${SCHEMA_VERSION}。`);
   const ids = new Set();
   data.rooms.forEach((room, ri) => {
-    if (!room.id || !room.name) errors.push(`机房 #${ri + 1} 缺少 id 或名称。`);
-    if (ids.has(room.id)) errors.push(`机房 ID 重复：${room.id}`);
-    ids.add(room.id);
-    (room.rows || []).forEach(row => {
-      (row.racks || []).forEach(rack => {
-        if (!rack.id || !rack.name) errors.push(`机柜缺少 id 或名称（${row.name || '?'}）。`);
-        if (ids.has(rack.id)) errors.push(`机柜 ID 重复：${rack.id}`);
-        ids.add(rack.id);
+    if (!room || typeof room !== 'object') { errors.push(`机房 #${ri + 1} 缺少 id 或名称。`); return; }
+    if (typeof room.id !== 'string' || !room.id || typeof room.name !== 'string' || !room.name) errors.push(`机房 #${ri + 1} 缺少 id 或名称。`);
+    if (typeof room.id === 'string' && room.id) {
+      if (ids.has(room.id)) errors.push(`机房 ID 重复：${room.id}`);
+      ids.add(room.id);
+    }
+    if (room.rows !== undefined && !Array.isArray(room.rows)) errors.push(`机房 #${ri + 1} 的 rows 必须是数组。`);
+    room.rows = (Array.isArray(room.rows) ? room.rows : []).filter(row => row && typeof row === 'object');
+    room.rows.forEach(row => {
+      if (typeof row.id !== 'string' || !row.id || typeof row.name !== 'string' || !row.name) errors.push(`机柜排缺少 id 或名称（${room.name || '?'}）。`);
+      if (row.racks !== undefined && !Array.isArray(row.racks)) errors.push(`机柜排（${row.name || '?'}）的 racks 必须是数组。`);
+      row.racks = (Array.isArray(row.racks) ? row.racks : []).filter(rack => rack && typeof rack === 'object');
+      row.racks.forEach(rack => {
+        if (typeof rack.id !== 'string' || !rack.id || typeof rack.name !== 'string' || !rack.name) errors.push(`机柜缺少 id 或名称（${row.name || '?'}）。`);
+        if (typeof rack.id === 'string' && rack.id) {
+          if (ids.has(rack.id)) errors.push(`机柜 ID 重复：${rack.id}`);
+          ids.add(rack.id);
+        }
+        if (!Number.isFinite(Number(rack.totalU)) || Number(rack.totalU) < 1) errors.push(`机柜（${rack.name || '?'}）的 U 位总数无效。`);
         rack.totalU = clampNum(rack.totalU, 1, 60, 42);
-        rack.devices = rack.devices || [];
+        if (rack.devices !== undefined && !Array.isArray(rack.devices)) errors.push(`机柜（${rack.name || '?'}）的 devices 必须是数组。`);
+        rack.devices = (Array.isArray(rack.devices) ? rack.devices : []).filter(dev => dev && typeof dev === 'object');
         rack.devices.forEach(dev => {
-          if (!dev.id || !dev.name) errors.push(`设备缺少 id 或名称（${rack.name}）。`);
-          if (ids.has(dev.id)) errors.push(`设备 ID 重复：${dev.id}`);
-          ids.add(dev.id);
+          if (typeof dev.id !== 'string' || !dev.id || typeof dev.name !== 'string' || !dev.name) errors.push(`设备缺少 id 或名称（${rack.name}）。`);
+          if (typeof dev.id === 'string' && dev.id) {
+            if (ids.has(dev.id)) errors.push(`设备 ID 重复：${dev.id}`);
+            ids.add(dev.id);
+          }
           const check = validateDevicePlacement(rack, dev.startU, dev.heightU, dev.id);
           if (!check.ok) errors.push(`${rack.name} / ${dev.name}：${check.message}`);
         });
@@ -3204,56 +3296,87 @@ function validateImportData(data) {
 function importApplicationData(file) {
   const reader = new FileReader();
   reader.onload = () => {
-    let data;
-    try { data = JSON.parse(reader.result); }
-    catch { showToast('导入失败：文件不是有效的 JSON。', 'error'); return; }
-    const errors = validateImportData(data);
-    if (errors.length) {
+    try {
+      let data;
+      try { data = JSON.parse(reader.result); }
+      catch { showToast('导入失败：文件不是有效的 JSON。', 'error'); return; }
+      const errors = validateImportData(data);
+      if (errors.length) {
+        openModal({
+          title: '导入校验失败',
+          bodyHTML: `<p style="margin-bottom:8px;">发现 ${errors.length} 个问题，已中止导入（现有数据未受影响）：</p>
+            <ul style="max-height:300px;overflow:auto;line-height:1.8;padding-left:18px;">${errors.slice(0, 20).map(e => `<li>${esc(e)}</li>`).join('')}${errors.length > 20 ? `<li>…共 ${errors.length} 条</li>` : ''}</ul>`,
+          footerButtons: [{ label: '关闭', className: 'primary', onClick: closeModal }]
+        });
+        return;
+      }
+      let racks = 0, devices = 0;
+      for (const room of data.rooms) for (const row of room.rows) { racks += row.racks.length; for (const rack of row.racks) devices += rack.devices.length; }
       openModal({
-        title: '导入校验失败',
-        bodyHTML: `<p style="margin-bottom:8px;">发现 ${errors.length} 个问题，已中止导入（现有数据未受影响）：</p>
-          <ul style="max-height:300px;overflow:auto;line-height:1.8;padding-left:18px;">${errors.slice(0, 20).map(e => `<li>${esc(e)}</li>`).join('')}${errors.length > 20 ? `<li>…共 ${errors.length} 条</li>` : ''}</ul>`,
-        footerButtons: [{ label: '关闭', className: 'primary', onClick: closeModal }]
+        title: '导入数据摘要',
+        bodyHTML: `<table class="detail-table">
+          <tr><td>数据版本</td><td>${esc(data.schemaVersion)}</td></tr>
+          <tr><td>导出时间</td><td>${esc(data.exportedAt || '未知')}</td></tr>
+          <tr><td>机房</td><td>${data.rooms.length} 个</td></tr>
+          <tr><td>机柜</td><td>${racks} 个</td></tr>
+          <tr><td>设备</td><td>${devices} 台</td></tr>
+        </table>
+        <p style="margin-top:10px;color:var(--warn);">「覆盖导入」将替换当前全部数据；「合并导入」仅添加 ID 不冲突的机房。</p>`,
+        footerButtons: [
+          { label: '取消', onClick: closeModal },
+          { label: '合并导入', onClick: () => {
+            commitSnapshot();
+            // 合并时逐层重生成与现有数据冲突的 id, 避免嵌套 id 撞车破坏查找
+            const usedIds = new Set();
+            for (const room of state.data.rooms) {
+              usedIds.add(room.id);
+              for (const row of room.rows) {
+                usedIds.add(row.id);
+                for (const rack of row.racks) {
+                  usedIds.add(rack.id);
+                  for (const dev of rack.devices) usedIds.add(dev.id);
+                }
+              }
+            }
+            let added = 0;
+            for (const room of data.rooms) {
+              if (usedIds.has(room.id)) continue;
+              usedIds.add(room.id);
+              for (const row of room.rows) {
+                if (usedIds.has(row.id)) row.id = uid('row');
+                usedIds.add(row.id);
+                for (const rack of row.racks) {
+                  if (usedIds.has(rack.id)) rack.id = uid('rack');
+                  usedIds.add(rack.id);
+                  for (const dev of rack.devices) {
+                    if (usedIds.has(dev.id)) dev.id = uid('dev');
+                    usedIds.add(dev.id);
+                  }
+                }
+              }
+              state.data.rooms.push(room);
+              added++;
+            }
+            ensureCurrentRoom();
+            saveToLocalStorage(); closeModal(); renderAll();
+            showToast(`合并完成，新增 ${added} 个机房`, 'ok');
+          } },
+          { label: '覆盖导入', className: 'primary', onClick: () => {
+            commitSnapshot();
+            state.selected = null;
+            closeDrawer();
+            state.data = migrateData({ schemaVersion: SCHEMA_VERSION, rooms: data.rooms, settings: data.settings || state.data.settings });
+            ensureCurrentRoom();
+            applySettingsToUI();
+            saveToLocalStorage(); closeModal(); renderAll();
+            showToast('导入成功', 'ok');
+          } }
+        ]
       });
-      return;
+    } catch (err) {
+      console.error('导入失败', err);
+      showToast('导入失败：文件内容无效', 'error');
     }
-    let racks = 0, devices = 0;
-    for (const room of data.rooms) for (const row of room.rows || []) { racks += row.racks.length; for (const rack of row.racks) devices += rack.devices.length; }
-    openModal({
-      title: '导入数据摘要',
-      bodyHTML: `<table class="detail-table">
-        <tr><td>数据版本</td><td>${esc(data.schemaVersion)}</td></tr>
-        <tr><td>导出时间</td><td>${esc(data.exportedAt || '未知')}</td></tr>
-        <tr><td>机房</td><td>${data.rooms.length} 个</td></tr>
-        <tr><td>机柜</td><td>${racks} 个</td></tr>
-        <tr><td>设备</td><td>${devices} 台</td></tr>
-      </table>
-      <p style="margin-top:10px;color:var(--warn);">「覆盖导入」将替换当前全部数据；「合并导入」仅添加 ID 不冲突的机房。</p>`,
-      footerButtons: [
-        { label: '取消', onClick: closeModal },
-        { label: '合并导入', onClick: () => {
-          commitSnapshot();
-          const existIds = new Set(state.data.rooms.map(r => r.id));
-          let added = 0;
-          for (const room of data.rooms) if (!existIds.has(room.id)) { state.data.rooms.push(room); added++; }
-          ensureCurrentRoom();
-          saveToLocalStorage(); closeModal(); renderAll();
-          showToast(`合并完成，新增 ${added} 个机房`, 'ok');
-        } },
-        { label: '覆盖导入', className: 'primary', onClick: () => {
-          commitSnapshot();
-          state.selected = null;
-          closeDrawer();
-          state.data = migrateData({ schemaVersion: SCHEMA_VERSION, rooms: data.rooms, settings: data.settings || state.data.settings });
-          ensureCurrentRoom();
-          applyTheme(); applyPerformanceMode(); applyLanguage();
-          el('zoom-select').value = state.data.settings.zoom || '1';
-          switchView(state.data.settings.view || '3d', false, false);
-          saveToLocalStorage(); closeModal(); renderAll();
-          showToast('导入成功', 'ok');
-        } }
-      ]
-    });
   };
   reader.readAsText(file);
 }
@@ -3381,7 +3504,9 @@ function fitZoomFactor() {
   const viewport = el('viewport');
   const content = el('view2d');
   if (!content.firstChild) return 1;
-  const w = content.scrollWidth || content.offsetWidth;
+  // scrollWidth 受当前 CSS zoom 影响, 除以已应用的缩放得到自然宽度
+  const applied = parseFloat(content.style.zoom) || 1;
+  const w = (content.scrollWidth || content.offsetWidth) / applied;
   if (!w) return 1;
   return Math.min(1.25, Math.max(0.4, (viewport.clientWidth - 30) / w));
 }
@@ -3666,6 +3791,7 @@ function bindView3dEvents() {
   const view = el('view3d');
   let dragging = false, panning = false, lastX = 0, lastY = 0, moved = 0;
   view.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
     if (e.target.closest('.dev3d, button')) return;
     dragging = true; panning = e.shiftKey; moved = 0;
     lastX = e.clientX; lastY = e.clientY;
@@ -3782,6 +3908,8 @@ function generateSampleData() {
  * View switching / theme / zoom / global events
  * ============================================================ */
 function renderAll() {
+  rackUsageCache.clear();
+  hideTooltip(true);
   const stats = computeStats();
   const alerts = computeAlerts();
   state.statsCache = stats;
@@ -3829,6 +3957,14 @@ function applyLanguage() {
   el('language-select').value = language;
   hideTooltip(true);
   localizeSubtree(document);
+}
+// 数据被整体替换(撤销/重做/覆盖导入)后, 把 settings 重新应用到界面
+function applySettingsToUI() {
+  applyTheme();
+  applyPerformanceMode();
+  applyLanguage();
+  el('zoom-select').value = state.data.settings.zoom || '1';
+  switchView(state.data.settings.view || '3d', false, false);
 }
 function bindGlobalEvents() {
   el('btn-toggle-sidebar').addEventListener('click', () => el('sidebar').classList.toggle('collapsed'));
@@ -3903,6 +4039,8 @@ function bindGlobalEvents() {
       return;
     }
     state.roomId = roomId;
+    state.selected = null;
+    closeDrawer();
     saveToLocalStorage();
     renderAll();
   });
@@ -3914,8 +4052,7 @@ function bindGlobalEvents() {
       state.searchTimer = null;
       state.search = query;
       renderSearchResults();
-      if (state.data.settings.view === '3d') renderView3d();
-      else renderView2d();
+      applyDeviceHighlight();
     }, delay);
   });
   const fillFilters = () => {
@@ -3925,23 +4062,24 @@ function bindGlobalEvents() {
   fillFilters();
   el('filter-type').addEventListener('change', (e) => {
     state.filterType = e.target.value;
-    if (state.data.settings.view === '3d') renderView3d(); else renderView2d();
+    applyDeviceHighlight();
   });
   el('filter-status').addEventListener('change', (e) => {
     state.filterStatus = e.target.value;
-    if (state.data.settings.view === '3d') renderView3d(); else renderView2d();
+    applyDeviceHighlight();
   });
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#context-menu')) closeContextMenu();
   });
-  document.addEventListener('scroll', closeContextMenu, true);
+  document.addEventListener('scroll', () => { closeContextMenu(); hideTooltip(true); }, true);
   window.addEventListener('resize', () => {
     if (state.resizeTimer) clearTimeout(state.resizeTimer);
     const delay = state.data.settings.renderQuality === 'low' ? 180 : 80;
     state.resizeTimer = setTimeout(() => {
       state.resizeTimer = null;
       if (state.data.settings.view === '3d') {
-        state.scene.layoutSignature = '';
+        // 保留用户当前的旋转/平移, 仅按新视口尺寸重新适配缩放
+        state.scene.scale = calculate3dFitScale(calculate3dLayout(getCurrentRoom()));
         renderView3d();
       } else if (state.data.settings.zoom === 'fit') {
         applyZoom();
@@ -3950,12 +4088,14 @@ function bindGlobalEvents() {
   });
   document.addEventListener('keydown', (e) => {
     const mod = e.ctrlKey || e.metaKey;
+    const inField = !!e.target.closest('input,textarea,select');
+    const modalOpen = !!el('modal-root').firstChild;
     if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveToLocalStorage(true); showToast('已保存', 'ok'); }
     else if (mod && e.key.toLowerCase() === 'f') { e.preventDefault(); el('global-search').focus(); }
-    else if (mod && e.key.toLowerCase() === 'z' && e.shiftKey) { e.preventDefault(); redo(); }
-    else if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+    else if (mod && e.key.toLowerCase() === 'z' && e.shiftKey) { if (!inField && !modalOpen) { e.preventDefault(); redo(); } }
+    else if (mod && e.key.toLowerCase() === 'z') { if (!inField && !modalOpen) { e.preventDefault(); undo(); } }
     else if (e.key === 'Escape') { closeModal(); closeContextMenu(); hideTooltip(true); closeDrawer(); }
-    else if (e.key === 'Delete' && state.selected && state.selected.kind === 'device' && !e.target.closest('input,textarea,select')) {
+    else if (e.key === 'Delete' && state.selected && state.selected.kind === 'device' && !inField && !modalOpen) {
       deleteDevice(state.selected.id);
     }
   });
